@@ -1,0 +1,14 @@
+.shell { -fx-base: #eef0f4; -fx-background: #f7f8fa; -fx-control-inner-background: white; -fx-accent: #0f766e; -fx-background-color: -fx-background; -fx-font-size: 14px; }
+.shell.dark { -fx-base: #2a3140; -fx-background: #171b26; -fx-control-inner-background: #202636; }
+.nav { -fx-padding: 16; -fx-pref-width: 200; -fx-background-color: #12333a; }
+.nav .title { -fx-text-fill: white; -fx-padding: 0 0 16 0; }
+.nav .button { -fx-background-color: transparent; -fx-text-fill: #e6f2f1; -fx-alignment: center-left; }
+.nav .button:hover, .nav .button:focused { -fx-background-color: #0f766e; }
+.page { -fx-padding: 24; }
+.title { -fx-font-size: 24px; -fx-font-weight: bold; }
+.button { -fx-background-radius: 6; }
+.card { -fx-min-width: 160; -fx-min-height: 84; -fx-font-size: 16px; -fx-background-radius: 12; }
+.clock { -fx-font-size: 52px; }
+.edge { -fx-stroke: #0f766e; -fx-stroke-width: 2; }
+.message { -fx-padding: 6 16; }
+.default-color0.chart-bar { -fx-bar-fill: #0f766e; }
