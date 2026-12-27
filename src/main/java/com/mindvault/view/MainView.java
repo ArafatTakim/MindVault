@@ -172,7 +172,19 @@ public class MainView extends BorderPane {
             });
             open.setOnAction(e -> {
                 Path pdf = Path.of(current[0].getProperty("pdf", ""));
-                if (Files.isRegularFile(pdf)) opener.accept(pdf.toUri().toString()); else message.setText("No PDF file found for this paper.");
+                if (!Files.isRegularFile(pdf)) {
+                    message.setText("No PDF file found for this paper.");
+                    return;
+                }
+
+                javafx.scene.Node previous = getCenter();
+                message.setText("");
+
+                setCenter(new PdfViewer(
+                    pdf,
+                    () -> setCenter(previous),
+                    () -> opener.accept(pdf.toUri().toString())
+                ));
             });
             buttons.getChildren().addAll(attach, open);
         }
