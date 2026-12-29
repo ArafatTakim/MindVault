@@ -246,18 +246,21 @@ public class MainView extends BorderPane {
     private void stopTimer() {
         ticker.stop();
         Properties p = new Properties();
-        p.setProperty("date", LocalDate.now().toString());
+        LocalDateTime begin = LocalDateTime.ofInstant(started, ZoneId.systemDefault());
+        p.setProperty("date", begin.toLocalDate().toString());
+        p.setProperty("start", begin.toLocalTime().withNano(0).toString());
         p.setProperty("seconds", "" + Duration.between(started, Instant.now()).getSeconds());
         p.setProperty("subject", studySubject.getValue() == null ? "" : studySubject.getValue());
         p.setProperty("description", studyNote.getText());
         started = null; timerButton.setText("Start session"); clock.setText("00:00");
-        attempt(() -> { store.save("sessions", p); show("Study Tracker"); });
+        attempt(() -> { store.save("sessions", p); studyNote.clear(); show("Study Tracker"); });
     }
     private VBox study() {
         subjectBox(studySubject); studyNote.setPromptText("What are you working on?"); clock.getStyleClass().add("clock");
         double total = store.all("sessions").stream().mapToLong(s -> Long.parseLong(s.getProperty("seconds", "0"))).sum() / 3600.0;
         return new VBox(12, clock, new HBox(8, studySubject, new Label("Pomodoro minutes"), minutes), studyNote, timerButton,
-            new Label(String.format("Total: %.1f h    Today: %.1f h", total, week().get(LocalDate.now()))), chart());
+            new Label(String.format("Total: %.1f h    Today: %.1f h", total, week().get(LocalDate.now()))), chart(),
+            new StudyHistory(store.all("sessions"), this::subjectName));
     }
 
     private VBox graph() {
