@@ -1,0 +1,234 @@
+.shell {
+    -fx-base: #26262a;
+    -fx-background: #1c1c1f;
+    -fx-control-inner-background: #222226;
+    -fx-accent: #d9a441;
+    -fx-focus-color: #d9a441;
+    -fx-faint-focus-color: rgba(217,164,65,0.18);
+    -fx-background-color: #1c1c1f;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 14px;
+    -fx-text-fill: #dcdcda;
+}
+.shell.dark {
+    -fx-base: #26262a;
+    -fx-background: #1c1c1f;
+    -fx-control-inner-background: #222226;
+    -fx-accent: #d9a441;
+    -fx-background-color: #1c1c1f;
+}
+
+/* Navigation */
+.nav {
+    -fx-padding: 16;
+    -fx-pref-width: 200;
+    -fx-spacing: 6;
+    -fx-background-color: #222226;
+    -fx-border-color: #333338;
+    -fx-border-width: 0 1 0 0;
+}
+.nav .title {
+    -fx-text-fill: #f2f2ef;
+    -fx-padding: 0 0 16 0;
+}
+.nav .button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 5;
+    -fx-text-fill: #98989c;
+    -fx-alignment: center-left;
+    -fx-padding: 9 12;
+    -fx-cursor: hand;
+}
+.nav .button:hover, .nav .button:focused {
+    -fx-background-color: #333338;
+    -fx-text-fill: #f2f2ef;
+    -fx-border-color: transparent transparent transparent #d9a441;
+    -fx-border-width: 0 0 0 3;
+}
+
+/* Pages and headings */
+.page {
+    -fx-padding: 24;
+    -fx-spacing: 12;
+    -fx-background-color: #1c1c1f;
+}
+.title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f2f2ef;
+}
+.label {
+    -fx-text-fill: #dcdcda;
+}
+.message {
+    -fx-padding: 8 16;
+    -fx-background-color: #222226;
+    -fx-text-fill: #d9a441;
+    -fx-border-color: #333338;
+    -fx-border-width: 1 0 0 0;
+}
+
+/* Buttons and dashboard cards */
+.button {
+    -fx-background-color: #333338;
+    -fx-background-radius: 5;
+    -fx-border-color: #45454b;
+    -fx-border-radius: 5;
+    -fx-text-fill: #dcdcda;
+    -fx-padding: 7 13;
+    -fx-cursor: hand;
+}
+.button:hover {
+    -fx-background-color: #3d3d43;
+    -fx-border-color: #65656d;
+}
+.button:focused {
+    -fx-border-color: #d9a441;
+    -fx-border-width: 1.2;
+}
+.button:default {
+    -fx-background-color: #d9a441;
+    -fx-text-fill: #1c1c1f;
+}
+.card {
+    -fx-min-width: 160;
+    -fx-min-height: 84;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-background-color: #26262a;
+    -fx-background-radius: 6;
+    -fx-border-color: #333338;
+    -fx-border-radius: 6;
+    -fx-padding: 12;
+    -fx-text-fill: #f2f2ef;
+}
+.card:hover {
+    -fx-background-color: #2d2d32;
+    -fx-border-color: #d9a441;
+}
+.clock {
+    -fx-font-size: 52px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #d9a441;
+}
+.edge {
+    -fx-stroke: #d9a441;
+    -fx-stroke-width: 2;
+}
+
+/* Inputs */
+.text-field, .text-area, .combo-box, .date-picker, .spinner {
+    -fx-background-color: #222226;
+    -fx-control-inner-background: #222226;
+    -fx-text-fill: #dcdcda;
+    -fx-prompt-text-fill: #77777d;
+    -fx-border-color: #333338;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+.text-area .content {
+    -fx-background-color: #222226;
+}
+.combo-box .list-cell, .date-picker .cell {
+    -fx-background-color: #222226;
+    -fx-text-fill: #dcdcda;
+}
+.combo-box-popup .list-view, .date-picker-popup {
+    -fx-background-color: #222226;
+    -fx-border-color: #45454b;
+}
+.combo-box-popup .list-cell:hover, .date-picker .cell:hover {
+    -fx-background-color: #333338;
+}
+.check-box {
+    -fx-text-fill: #dcdcda;
+}
+.check-box .box {
+    -fx-background-color: #222226;
+    -fx-border-color: #65656d;
+}
+.check-box:selected .mark {
+    -fx-background-color: #1c1c1f;
+}
+.check-box:selected .box {
+    -fx-background-color: #d9a441;
+}
+
+/* Lists, scroll panes and separators */
+.list-view, .list-view .virtual-flow, .list-view .list-cell {
+    -fx-background-color: #222226;
+}
+.list-view {
+    -fx-border-color: #333338;
+}
+.list-cell {
+    -fx-text-fill: #dcdcda;
+    -fx-padding: 8 10;
+}
+.list-cell:filled:hover {
+    -fx-background-color: #333338;
+}
+.list-cell:filled:selected {
+    -fx-background-color: #45454b;
+    -fx-text-fill: #f2f2ef;
+}
+.scroll-pane, .scroll-pane > .viewport {
+    -fx-background-color: #1c1c1f;
+}
+.scroll-bar {
+    -fx-background-color: #1c1c1f;
+}
+.scroll-bar .thumb {
+    -fx-background-color: #45454b;
+    -fx-background-radius: 4;
+}
+.scroll-bar .increment-button, .scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+}
+.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow {
+    -fx-background-color: #98989c;
+}
+.separator .line {
+    -fx-border-color: #333338;
+}
+
+/* Charts */
+.chart {
+    -fx-background-color: #222226;
+    -fx-padding: 12;
+}
+.chart-title {
+    -fx-text-fill: #f2f2ef;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+.chart-plot-background {
+    -fx-background-color: #222226;
+}
+.chart-vertical-grid-lines, .chart-horizontal-grid-lines {
+    -fx-stroke: #333338;
+}
+.axis {
+    -fx-tick-label-fill: #98989c;
+}
+.axis-label {
+    -fx-text-fill: #98989c;
+}
+.default-color0.chart-bar {
+    -fx-bar-fill: #d9a441;
+}
+.hyperlink {
+    -fx-text-fill: #d9a441;
+}
+.tooltip {
+    -fx-background-color: #333338;
+    -fx-text-fill: #f2f2ef;
+    -fx-border-color: #45454b;
+}
+.dialog-pane {
+    -fx-background-color: #222226;
+}
+.dialog-pane .content.label {
+    -fx-text-fill: #dcdcda;
+}
+
