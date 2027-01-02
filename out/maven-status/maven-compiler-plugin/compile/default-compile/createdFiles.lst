@@ -1,6 +1,7 @@
 mindvault\service\SettingsService.class
 mindvault\repository\SubjectRepository.class
 mindvault\view\StudyHistory.class
+mindvault\view\StudyTimer.class
 mindvault\Main.class
 mindvault\service\PdfService.class
 mindvault\repository\Repository.class

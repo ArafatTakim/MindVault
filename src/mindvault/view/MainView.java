@@ -1,12 +1,12 @@
 package mindvault.view;
 import mindvault.repository.Store;
+import mindvault.service.SettingsService;
 import java.io.*;
 import java.nio.file.*;
 import java.time.*;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.regex.*;
-import javafx.animation.*;
 import javafx.scene.chart.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -17,39 +17,51 @@ import javafx.stage.FileChooser;
 public class MainView extends BorderPane {
     private record Field(String key, String label, String kind) {}
     private static final Map<String, List<Field>> FORMS = Map.of(
-            "subjects", List.of(f("code","Subject code","required"), f("name","Name","required"), f("description","Course description","area")),
-            "notes", List.of(f("title","Title","required"), f("subject","Subject","subject"), f("tags","Tags (comma separated)",""), f("body","Markdown (link notes with [[Title]])","area")),
-            "research", List.of(f("title","Title","required"), f("authors","Authors",""), f("year","Year",""), f("subject","Subject","subject"), f("status","Reading status","Unread,Reading,Completed"), f("tags","Keywords and tags",""), f("abstract","Abstract","area"), f("summary","My summary","area")),
-            "assignments", List.of(f("title","Title","required"), f("subject","Subject","subject"), f("due","Deadline","date"), f("priority","Priority","Medium,High,Low"), f("status","Status","Not Started,In Progress,Completed"), f("description","Description","area")));
+        "subjects", List.of(f("code","Subject code","required"), f("name","Name","required"), f("description","Course description","area")),
+        "notes", List.of(f("title","Title","required"), f("subject","Subject","subject"), f("tags","Tags (comma separated)",""), f("body","Markdown (link notes with [[Title]])","area")),
+        "research", List.of(f("title","Title","required"), f("authors","Authors",""), f("year","Year",""), f("subject","Subject","subject"), f("status","Reading status","Unread,Reading,Completed"), f("tags","Keywords and tags",""), f("abstract","Abstract","area"), f("summary","My summary","area")),
+        "assignments", List.of(f("title","Title","required"), f("subject","Subject","subject"), f("due","Deadline","date"), f("priority","Priority","Medium,High,Low"), f("status","Status","Not Started,In Progress,Completed"), f("description","Description","area")));
     private static Field f(String k, String l, String kind) { return new Field(k, l, kind); }
 
     private final Store store;
+    private final SettingsService settings;
     private final Consumer<String> opener;
-    private final Label message = new Label(), clock = new Label("00:00");
+    private final Label message = new Label();
     private final ComboBox<String> studySubject = new ComboBox<>();
-    private final TextField studyNote = new TextField();
-    private final Spinner<Integer> minutes = new Spinner<>(1, 180, 25);
-    private final Button timerButton = new Button("Start session");
-    private Instant started;
-    private final Timeline ticker = new Timeline(new KeyFrame(javafx.util.Duration.seconds(1), e -> tick()));
+    private final StudyTimer timer;
+    private final ScrollPane historyTab = new ScrollPane();
+    private final TabPane studyTabs = new TabPane();
 
-    public MainView(Store store, Consumer<String> opener) {
-        this.store = store; this.opener = opener;
+    public MainView(Store store, SettingsService settings, Consumer<String> opener) {
+        this.store = store;
+        this.settings = settings;
+        this.opener = opener;
         getStyleClass().add("shell");
         VBox nav = new VBox(4, title("MindVault"));
         nav.getStyleClass().add("nav");
         for (String page : List.of("Dashboard","Subjects","Knowledge Base","Research Library","Assignments","Study Tracker","Knowledge Graph","Search","Settings")) {
-            Button b = new Button(page); b.setMaxWidth(Double.MAX_VALUE); b.setOnAction(e -> show(page)); nav.getChildren().add(b);
+            Button b = new Button(page); b.setMaxWidth(Double.MAX_VALUE); b.setUserData(page); b.setOnAction(e -> show(page)); nav.getChildren().add(b);
         }
         message.getStyleClass().add("message");
         setLeft(nav); setBottom(message);
-        ticker.setCycleCount(Animation.INDEFINITE);
-        timerButton.setOnAction(e -> { if (started == null) startTimer(); else stopTimer(); });
+        timer = new StudyTimer(store, studySubject, message::setText, () -> historyTab.setContent(history()));
+        ScrollPane timerTab = new ScrollPane(timer);
+        timerTab.setFitToWidth(true);
+        timerTab.setFitToHeight(true);
+        historyTab.setFitToWidth(true);
+        studyTabs.getTabs().setAll(new Tab("Timer", timerTab), new Tab("History", historyTab));
+        studyTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        studyTabs.getStyleClass().add("study-tabs");
+        studyTabs.setMinHeight(0); // each tab scrolls by itself
         show("Dashboard");
     }
 
     public void show(String page) {
         message.setText("");
+        for (javafx.scene.Node item : ((VBox) getLeft()).getChildren()) {
+            item.getStyleClass().remove("active");
+            if (page.equals(item.getUserData())) item.getStyleClass().add("active");
+        }
         VBox body = switch (page) {
             case "Dashboard" -> dashboard();
             case "Subjects" -> editor("subjects", null);
@@ -63,18 +75,22 @@ public class MainView extends BorderPane {
         };
         body.getChildren().add(0, title(page));
         body.getStyleClass().add("page");
-        ScrollPane scroll = new ScrollPane(body); scroll.setFitToWidth(true); scroll.setFitToHeight(true);
+        ScrollPane scroll = new ScrollPane(body);
+        scroll.setFitToWidth(true);
+        scroll.setFitToHeight(true);
         setCenter(scroll);
     }
 
-    private static Label title(String s) { Label l = new Label(s); l.getStyleClass().add("title"); return l; }
+    private static Label title(String s){
+        Label l = new Label(s); l.getStyleClass().add("title"); return l;
+    }
     private static String name(Properties p) {
         return p.containsKey("code") ? p.getProperty("code") + "  " + p.getProperty("name") : p.getProperty("title", "Untitled");
     }
     private String subjectName(String id) {
         return store.all("subjects").stream().filter(s -> s.getProperty("id").equals(id)).map(MainView::name).findFirst().orElse("No subject");
     }
-    private ComboBox<String> subjectBox(ComboBox<String> box) {
+    private ComboBox<String> subjectBox(ComboBox<String> box){
         String old = box.getValue();
         box.getItems().setAll("");
         store.all("subjects").forEach(s -> box.getItems().add(s.getProperty("id")));
@@ -82,7 +98,8 @@ public class MainView extends BorderPane {
             public String toString(String id) { return id == null || id.isEmpty() ? "No subject" : subjectName(id); }
             public String fromString(String s) { return s; }
         });
-        box.setValue(old == null ? "" : old);
+        box.setValue(null); // forces the shown text to redraw when a reused box keeps its choice
+        box.setValue(box.getItems().contains(old) ? old : "");
         return box;
     }
 
@@ -126,11 +143,11 @@ public class MainView extends BorderPane {
             }
             String title = p.getProperty("title", "");
             links.setText(!type.equals("notes") || title.isEmpty() ? "" : "Backlinks: " + String.join(", ",
-                    store.all("notes").stream().filter(n -> n.getProperty("body", "").toLowerCase().contains("[[" + title.toLowerCase() + "]]")).map(MainView::name).toList()));
+                store.all("notes").stream().filter(n -> n.getProperty("body", "").toLowerCase().contains("[[" + title.toLowerCase() + "]]")).map(MainView::name).toList()));
         };
         Runnable refresh = () -> list.getItems().setAll(store.all(type).stream()
-                .filter(p -> (p.values() + " " + subjectName(p.getProperty("subject"))).toLowerCase().contains(filter.getText().toLowerCase()))
-                .sorted(Comparator.comparing((Properties p) -> p.getProperty("due", "")).thenComparing(MainView::name)).toList());
+            .filter(p -> (p.values() + " " + subjectName(p.getProperty("subject"))).toLowerCase().contains(filter.getText().toLowerCase()))
+            .sorted(Comparator.comparing((Properties p) -> p.getProperty("due", "")).thenComparing(MainView::name)).toList());
         filter.textProperty().addListener((o, a, b) -> refresh.run());
         list.getSelectionModel().selectedItemProperty().addListener((o, a, p) -> { if (p != null) load.accept(p); });
         Button add = new Button("New"), save = new Button("Save"), delete = new Button("Delete");
@@ -154,6 +171,7 @@ public class MainView extends BorderPane {
             if (new Alert(Alert.AlertType.CONFIRMATION, "Delete " + name(current[0]) + "?").showAndWait().filter(ButtonType.OK::equals).isPresent())
                 attempt(() -> { store.delete(type, id); load.accept(new Properties()); refresh.run(); message.setText("Deleted."); });
         });
+        save.getStyleClass().add("primary");
         HBox buttons = new HBox(8, add, save, delete);
         if (type.equals("research")) {
             Button attach = new Button("Import PDF"), open = new Button("Open PDF");
@@ -178,9 +196,9 @@ public class MainView extends BorderPane {
                 message.setText("");
 
                 setCenter(new PdfViewer(
-                        pdf,
-                        () -> setCenter(previous),
-                        () -> opener.accept(pdf.toUri().toString())
+                    pdf,
+                    () -> setCenter(previous),
+                    () -> opener.accept(pdf.toUri().toString())
                 ));
             });
             buttons.getChildren().addAll(attach, open);
@@ -215,49 +233,37 @@ public class MainView extends BorderPane {
     }
     private VBox dashboard() {
         List<Properties> pending = store.all("assignments").stream().filter(a -> !"Completed".equals(a.getProperty("status")))
-                .sorted(Comparator.comparing((Properties a) -> a.getProperty("due", ""))).toList();
+            .sorted(Comparator.comparing((Properties a) -> a.getProperty("due", ""))).toList();
         FlowPane cards = new FlowPane(12, 12,
-                card("Subjects", store.all("subjects").size(), "Subjects"), card("Notes", store.all("notes").size(), "Knowledge Base"),
-                card("Research papers", store.all("research").size(), "Research Library"), card("Pending assignments", pending.size(), "Assignments"),
-                card("Hours this week", String.format("%.1f", week().values().stream().mapToDouble(d -> d).sum()), "Study Tracker"));
+            card("Subjects", store.all("subjects").size(), "Subjects"), card("Notes", store.all("notes").size(), "Knowledge Base"),
+            card("Research papers", store.all("research").size(), "Research Library"), card("Pending assignments", pending.size(), "Assignments"),
+            card("Hours this week", String.format("%.1f", week().values().stream().mapToDouble(d -> d).sum()), "Study Tracker"));
         VBox box = new VBox(12, cards, chart(), new Label("Upcoming and overdue deadlines"));
         pending.stream().filter(a -> !a.getProperty("due", "").isEmpty()).limit(5).forEach(a -> box.getChildren().add(new Label(a.getProperty("due") + "   " + name(a))));
         box.getChildren().add(new Label("Recently edited"));
         java.util.stream.Stream.of("notes", "research", "assignments").flatMap(t -> store.all(t).stream())
-                .sorted(Comparator.comparing((Properties p) -> p.getProperty("modified", "")).reversed()).limit(5)
-                .forEach(p -> box.getChildren().add(new Label(name(p))));
+            .sorted(Comparator.comparing((Properties p) -> p.getProperty("modified", "")).reversed()).limit(5)
+            .forEach(p -> box.getChildren().add(new Label(name(p))));
         return box;
     }
     private Button card(String label, Object value, String page) {
         Button b = new Button(value + "\n" + label); b.getStyleClass().add("card"); b.setOnAction(e -> show(page)); return b;
     }
 
-    private void startTimer() {
-        started = Instant.now(); timerButton.setText("Stop and save"); ticker.play();
-    }
-    private void tick() {
-        long s = Duration.between(started, Instant.now()).getSeconds();
-        clock.setText(String.format("%02d:%02d", s / 60, s % 60));
-        if (s >= minutes.getValue() * 60L) { stopTimer(); message.setText("Pomodoro finished. Time for a break."); }
-    }
-    private void stopTimer() {
-        ticker.stop();
-        Properties p = new Properties();
-        LocalDateTime begin = LocalDateTime.ofInstant(started, ZoneId.systemDefault());
-        p.setProperty("date", begin.toLocalDate().toString());
-        p.setProperty("start", begin.toLocalTime().withNano(0).toString());
-        p.setProperty("seconds", "" + Duration.between(started, Instant.now()).getSeconds());
-        p.setProperty("subject", studySubject.getValue() == null ? "" : studySubject.getValue());
-        p.setProperty("description", studyNote.getText());
-        started = null; timerButton.setText("Start session"); clock.setText("00:00");
-        attempt(() -> { store.save("sessions", p); studyNote.clear(); show("Study Tracker"); });
-    }
     private VBox study() {
-        subjectBox(studySubject); studyNote.setPromptText("What are you working on?"); clock.getStyleClass().add("clock");
-        double total = store.all("sessions").stream().mapToLong(s -> Long.parseLong(s.getProperty("seconds", "0"))).sum() / 3600.0;
-        return new VBox(12, clock, new HBox(8, studySubject, new Label("Pomodoro minutes"), minutes), studyNote, timerButton,
-                new Label(String.format("Total: %.1f h    Today: %.1f h", total, week().get(LocalDate.now()))), chart(),
-                new StudyHistory(store.all("sessions"), this::subjectName));
+        subjectBox(studySubject);
+        timer.refresh();
+        historyTab.setContent(history());
+        VBox.setVgrow(studyTabs, Priority.ALWAYS);
+        return new VBox(12, studyTabs);
+    }
+    private VBox history() {
+        List<Properties> sessions = store.all("sessions");
+        double total = sessions.stream().mapToLong(StudyHistory::seconds).sum() / 3600.0;
+        VBox box = new VBox(12, new Label(String.format("Total study time: %.1f h", total)), chart(),
+            new StudyHistory(sessions, this::subjectName));
+        box.getStyleClass().add("history");
+        return box;
     }
 
     private VBox graph() {
@@ -281,7 +287,7 @@ public class MainView extends BorderPane {
             pane.getChildren().add(b);
         }
         return new VBox(8, new Label(n == 0 ? "Create notes and link them with [[Title]] to see the graph."
-                : n + " notes, " + edges + " links, " + (n - linked.size()) + " isolated. Select a note to open it."), pane);
+            : n + " notes, " + edges + " links, " + (n - linked.size()) + " isolated. Select a note to open it."), pane);
     }
 
     private VBox search() {

@@ -72,7 +72,13 @@ class StudyHistory extends VBox {
             new Label("Study history"), history);
     }
 
-    private static String duration(long seconds) {
+    /** Length of a saved session; 0 if the file holds something that is not a number. */
+    static long seconds(Properties session) {
+        try { return Long.parseLong(session.getProperty("seconds", "0")); }
+        catch (NumberFormatException e) { return 0; }
+    }
+
+    static String duration(long seconds) {
         if (seconds < 60) return seconds + " sec";
         long minutes = seconds / 60;
         return minutes < 60 ? minutes + " min" : minutes / 60 + " h " + minutes % 60 + " min";
